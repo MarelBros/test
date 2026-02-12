@@ -1,0 +1,94 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+class TcpServer
+{
+    static void Main()
+    {
+        int port = 12345;
+        TcpListener server = new TcpListener(IPAddress.Any, port);
+
+        server.Start();
+        Console.WriteLine($"Сервер запущен. Ожидание подключения на порту {port}...");
+
+        // Принимаем одного клиента
+        using (TcpClient client = server.AcceptTcpClient())
+        using (NetworkStream stream = client.GetStream())
+        {
+            Console.WriteLine("Клиент подключен.");
+            byte[] buffer = new byte[1024];
+
+            while (true)
+            {
+                // Читаем данные от клиента
+                int bytesRead = stream.Read(buffer, 0, buffer.Length);
+                string message = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+
+                Console.WriteLine($"Получено: {message}");
+
+                if (message.ToLower() == "exit") break;
+
+                // Отправляем ответ
+                string response = $"Принято: {message}";
+                byte[] responseData = Encoding.UTF8.GetBytes(response);
+                stream.Write(responseData, 0, responseData.Length);
+            }
+        }
+
+        server.Stop();
+        Console.WriteLine("Сервер завершил работу.");
+    }
+}
+
+/////////////
+
+
+using System;
+using System.Net.Sockets;
+using System.Text;
+
+class TcpClientApp
+{
+    static void Main()
+    {
+        string serverIp = "127.0.0.1";
+        int port = 12345;
+
+        try
+        {
+            using (TcpClient client = new TcpClient(serverIp, port))
+            using (NetworkStream stream = client.GetStream())
+            {
+                Console.WriteLine("Подключено к серверу. Введите сообщение (или 'exit' для выхода):");
+
+                while (true)
+                {
+                    Console.Write("> ");
+                    string message = Console.ReadLine();
+                    if (string.IsNullOrEmpty(message)) continue;
+
+                    // Отправка сообщения
+                    byte[] data = Encoding.UTF8.GetBytes(message);
+                    stream.Write(data, 0, data.Length);
+
+                    if (message.ToLower() == "exit") break;
+
+                    // Получение ответа
+                    byte[] buffer = new byte[1024];
+                    int bytesRead = stream.Read(buffer, 0, buffer.Length);
+                    string response = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+
+                    Console.WriteLine($"Сервер ответил: {response}");
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Ошибка: {e.Message}");
+        }
+
+        Console.WriteLine("Клиент завершил работу.");
+    }
+}
