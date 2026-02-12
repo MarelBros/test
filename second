@@ -1,0 +1,68 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+class UdpServer
+{
+    static void Main()
+    {
+        int port = 23456;
+        using (UdpClient udpServer = new UdpClient(port))
+        {
+            Console.WriteLine($"UDP Сервер запущен на порту {port}...");
+            Console.WriteLine("Ожидание данных (Ctrl+C для выхода)...");
+
+            // Объект для хранения адреса отправителя
+            IPEndPoint remoteEP = new IPEndPoint(IPAddress.Any, 0);
+
+            while (true)
+            {
+                // Блокирующий вызов: ждем пакет
+                byte[] data = udpServer.Receive(ref remoteEP);
+                string message = Encoding.UTF8.GetString(data);
+
+                Console.WriteLine($"[{remoteEP}] Получено число: {message}");
+            }
+        }
+    }
+}
+
+///////////////////////
+
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+class UdpClientApp
+{
+    static void Main()
+    {
+        Console.Write("Введите IP-адрес сервера (например, 127.0.0.1): ");
+        string serverIp = Console.ReadLine();
+        int port = 23456;
+
+        using (UdpClient udpClient = new UdpClient())
+        {
+            Console.WriteLine($"Подготовка к отправке данных на {serverIp}:{port}...");
+
+            for (int i = 1; i <= 10; i++)
+            {
+                string message = i.ToString();
+                byte[] data = Encoding.UTF8.GetBytes(message);
+
+                // Отправка пакета
+                udpClient.Send(data, data.Length, serverIp, port);
+                
+                Console.WriteLine($"Отправлено число: {message}");
+
+                // Задержка в 1 секунду
+                Thread.Sleep(1000);
+            }
+        }
+
+        Console.WriteLine("Клиент завершил отправку.");
+    }
+}
