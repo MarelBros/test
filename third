@@ -1,0 +1,82 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+class MulticastSender
+{
+    static void Main()
+    {
+        string multicastIp = "239.255.0.1";
+        int port = 34567;
+        
+        using (UdpClient sender = new UdpClient())
+        {
+            // Указываем адрес группы
+            IPEndPoint groupEP = new IPEndPoint(IPAddress.Parse(multicastIp), port);
+
+            Console.WriteLine($"Рассылка Ping в группу {multicastIp}:{port} запущена...");
+
+            while (true)
+            {
+                string message = $"Ping: {DateTime.Now:HH:mm:ss}";
+                byte[] data = Encoding.UTF8.GetBytes(message);
+
+                sender.Send(data, data.Length, groupEP);
+                
+                Console.WriteLine($"Отправлено: {message}");
+                Thread.Sleep(1000);
+            }
+        }
+    }
+}
+
+
+///////////////////////////
+
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+class MulticastReceiver
+{
+    static void Main()
+    {
+        string multicastIp = "239.255.0.1";
+        int port = 34567;
+
+        // Создаем клиент и привязываем его к порту
+        using (UdpClient receiver = new UdpClient(port))
+        {
+            IPAddress groupAddress = IPAddress.Parse(multicastIp);
+            
+            // ВАЖНО: Подписываемся на мультикаст-группу
+            receiver.JoinMulticastGroup(groupAddress);
+
+            Console.WriteLine($"Ожидание сообщений из группы {multicastIp}...");
+            
+            IPEndPoint remoteEP = new IPEndPoint(IPAddress.Any, 0);
+
+            try
+            {
+                while (true)
+                {
+                    byte[] data = receiver.Receive(ref remoteEP);
+                    string message = Encoding.UTF8.GetString(data);
+
+                    Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Получено от {remoteEP}: {message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ошибка: {ex.Message}");
+            }
+            finally
+            {
+                receiver.DropMulticastGroup(groupAddress);
+            }
+        }
+    }
+}
